@@ -11,6 +11,9 @@ permissions:
 jobs:
   build-and-smoke-test:
     runs-on: [self-hosted, linux, docker]
+    env:
+      APP_PORT: "3002"
+      API_PORT: "8081"
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -25,8 +28,8 @@ jobs:
         shell: bash
         run: |
           for attempt in $(seq 1 36); do
-            if curl --fail --silent --show-error http://localhost:3001/ >/dev/null \
-              && curl --fail --silent --show-error http://localhost:8080/categories >/dev/null; then
+            if curl --fail --silent --show-error http://localhost:3002/ >/dev/null \
+              && curl --fail --silent --show-error http://localhost:8081/categories >/dev/null; then
               exit 0
             fi
             sleep 5
