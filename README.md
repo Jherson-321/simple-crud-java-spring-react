@@ -69,4 +69,39 @@ Just run the command below in the React project root folder:
 ```bash
 yarn start
 ```
->**Note:** The application should run at http://localhost:3000 by default.
+>**Note:** The development server should run at http://localhost:3000 by default.
+
+## 3 - Docker Compose (local)
+
+Docker Compose starts PostgreSQL, the Spring Boot API, and the React site. The database data is kept in a named volume.
+
+Requirements: Debian (including Debian in WSL2) as the terminal environment, with Docker and the Compose plugin available there. The Docker engine must be running. Docker Desktop is one way to provide it on Windows; this setup has already confirmed the Docker engine is reachable from the Debian terminal.
+
+From the repository root:
+
+```bash
+docker compose up --build -d
+docker compose ps
+```
+
+Open the app at <http://localhost:3001>. The API is also available at <http://localhost:8080>. To stop the services, run:
+
+```bash
+docker compose down
+```
+
+To also delete the local database volume and its data, run `docker compose down -v`.
+
+The Compose database credentials are intended for local development only. Change them before using this setup outside a local machine.
+
+## 4 - GitHub Actions with a local runner
+
+`.github/workflows/local-ci.yml` builds both application images, starts the Compose services, checks the frontend and API, and stops the services after each push. GitHub Actions only dispatches the job; the build runs on the machine hosting the self-hosted runner.
+
+1. Keep the Docker engine running and available in Debian. If you use Docker Desktop on Windows, enable its WSL integration for Debian.
+2. In the fork on GitHub, open **Settings → Actions → Runners → New self-hosted runner**, select **Linux** and **x64**, then follow GitHub's current instructions to download and extract the runner into a folder outside this repository (for example, `~/actions-runner` in Debian).
+3. In Debian, use the `config.sh` command GitHub displays, adding the custom label `docker` with `--labels docker`. The registration token is short-lived; copy it directly from GitHub and do not commit it or send it in chat.
+4. Start the runner from that Debian terminal with `./run.sh`. Keep the terminal open while jobs need to run. For a persistent service, follow GitHub's official Linux runner service instructions after verifying the runner works interactively.
+5. Push a commit to the fork. In **Actions**, confirm that **Local self-hosted CI** runs on the machine and finishes green. The runner must remain online; a stopped local machine cannot execute jobs.
+
+To run the same pipeline checks manually from the repository root in Debian, use `docker compose build`, `docker compose up -d`, check <http://localhost:3001> and <http://localhost:8080/categories>, then run `docker compose down`.

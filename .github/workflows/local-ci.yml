@@ -1,0 +1,40 @@
+name: Local self-hosted CI
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-smoke-test:
+    runs-on: [self-hosted, linux, docker]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Build containers
+        run: docker compose build
+
+      - name: Start services
+        run: docker compose up -d
+
+      - name: Check frontend and API
+        shell: bash
+        run: |
+          for attempt in $(seq 1 36); do
+            if curl --fail --silent --show-error http://localhost:3001/ >/dev/null \
+              && curl --fail --silent --show-error http://localhost:8080/categories >/dev/null; then
+              exit 0
+            fi
+            sleep 5
+          done
+          docker compose logs
+          echo 'Frontend or API did not become ready within 3 minutes.' >&2
+          exit 1
+
+      - name: Stop services
+        if: always()
+        run: docker compose down
